@@ -180,6 +180,26 @@
         <button id="saveProductBtn" type="button">حفظ المنتج</button>
       </section>
 
+      <section class="card" id="impCard">
+        <h2>استيراد مجموعة منتجات</h2>
+        <p class="note" style="margin-top:0">
+          لو عندك صور كتير: اختارهم هنا مرة واحدة. لو اسم الصورة فيه السعر في الآخر (مثال: «شنيور ٨٠٠ وات ١٢٥٠.jpg») هيتقرا لوحده.
+          ولو عندك لستة أسعار (CSV) اختارها كمان وهنطابقها بالصور.
+        </p>
+        <label for="impCsv">لستة الأسعار — CSV (اختياري)</label>
+        <input id="impCsv" type="file" accept=".csv,.txt,text/csv" />
+        <label for="impImgs">صور المنتجات (ممكن تختار كتير)</label>
+        <input id="impImgs" type="file" accept="image/*" multiple />
+        <div style="height:12px"></div>
+        <button id="impParse" class="ghost" type="button">جهّز المعاينة</button>
+        <div id="impWrap" class="hidden">
+          <div id="impHead" class="note"></div>
+          <ul class="list" id="impList"></ul>
+          <button id="impGo" type="button">ارفع المنتجات</button>
+          <p class="note" id="impProg"></p>
+        </div>
+      </section>
+
       <section class="card">
         <h2>المنتجات المنشورة (<span id="listCount">0</span>)</h2>
         <ul class="list" id="list"></ul>
@@ -483,12 +503,12 @@
   }
 
   /* ---------- image ---------- */
-  function shrink(file) {
+  function shrink(file, maxSide, outType, quality) {
+    var max = maxSide || 1200, otype = outType || "image/jpeg", q = quality || 0.82;
     return new Promise(function (res, rej) {
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
         var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-        var max = 1200;
         if (w > max || h > max) {
           var k = Math.min(max / w, max / h);
           w = Math.round(w * k); h = Math.round(h * k);
@@ -501,7 +521,7 @@
         URL.revokeObjectURL(url);
         c.toBlob(function (b) {
           if (b) res(b); else rej(new Error("مش قادر أجهز الصورة، جرب صورة تانية"));
-        }, "image/jpeg", 0.82);
+        }, otype, q);
       };
       img.onerror = function () {
         URL.revokeObjectURL(url);
@@ -704,6 +724,221 @@
     clearToken();
     $("tokenInput").value = "";
     showSetup("التوكن اتمسح من الجهاز ده.");
+  });
+
+  /* ---------- bulk import ---------- */
+  var imp = { rows: [], running: false };
+
+  function arDigits(x) {
+    return String(x == null ? "" : x).replace(/[\u0660-\u0669]/g, function (d) {
+      return String("٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    });
+  }
+  function keyOf(x) {
+    return normKey(x);
+  }
+  function normKey(x) {
+    return arDigits(String(x || ""))
+      .toLowerCase()
+      .replace(/\.[a-z0-9]{2,5}$/i, "")
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[_\-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  function splitLine(line, d) {
+    var out = [], cur = "", q = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (ch === '"') {
+        if (q && line[i + 1] === '"') { cur += '"'; i++; }
+        else q = !q;
+      } else if (ch === d && !q) { out.push(cur); cur = ""; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out.map(function (v) { return v.trim(); });
+  }
+  function priceOf(txt) {
+    var t = arDigits(String(txt == null ? "" : txt)).replace(/[^\d.,]/g, "").replace(",", ".");
+    var n = parseFloat(t);
+    return isFinite(n) ? n : NaN;
+  }
+  function parseFromName(filename) {
+    var base = arDigits(String(filename || "").replace(/\.[^.]+$/, "")).trim();
+    var m = base.match(/(\d+(?:[.,]\d+)?)\s*$/);
+    if (!m) return { name: base, price: NaN };
+    var price = parseFloat(m[1].replace(",", "."));
+    var name = base.slice(0, m.index).replace(/[\s\-_]+$/, "").trim();
+    return { name: name || base, price: price };
+  }
+
+  function buildRows(csvText, files) {
+    var images = [], i;
+    for (i = 0; i < files.length; i++) {
+      images.push({ file: files[i], url: URL.createObjectURL(files[i]), key: normKey(files[i].name) });
+    }
+    var byKey = {};
+    for (i = 0; i < images.length; i++) byKey[images[i].key] = images[i];
+
+    var rows = [], used = {};
+    var lines = csvText ? csvText.split(/\r?\n/).filter(function (l) { return l.trim(); }) : [];
+
+    if (lines.length) {
+      var d = ",";
+      if (lines[0].split(";").length > lines[0].split(",").length) d = ";";
+      if (lines[0].indexOf("\t") > -1 && lines[0].split("\t").length > lines[0].split(d).length) d = "\t";
+
+      for (i = 0; i < lines.length; i++) {
+        var c = splitLine(lines[i], d);
+        if (c.length < 2) continue;
+        var price = priceOf(c[1]);
+        if (!isFinite(price)) continue; // header or junk row
+        var name = c[0].replace(/^"|"$/g, "").trim();
+        var img = null;
+        if (c[2]) img = byKey[normKey(c[2])] || null;
+        if (!img) img = byKey[normKey(name)] || null;
+        if (img) used[img.key] = 1;
+        rows.push({ name: name, price: price, img: img });
+      }
+      // leftover images with no csv row -> name/price from filename
+      for (i = 0; i < images.length; i++) {
+        if (used[images[i].key]) continue;
+        var p = parseFromName(images[i].file.name);
+        rows.push({ name: p.name, price: p.price, img: images[i] });
+      }
+    } else {
+      for (i = 0; i < images.length; i++) {
+        var q2 = parseFromName(images[i].file.name);
+        rows.push({ name: q2.name, price: q2.price, img: images[i] });
+      }
+    }
+    return rows;
+  }
+
+  function renderImp() {
+    var rows = imp.rows;
+    var noPrice = rows.filter(function (r) { return !(r.price > 0); }).length;
+    var noImg = rows.filter(function (r) { return !r.img; }).length;
+    $("impHead").innerHTML = "المعاينة: <b>" + rows.length + "</b> منتج" +
+      (noPrice ? " · <span style='color:#b42318'>" + noPrice + " من غير سعر</span>" : "") +
+      (noImg ? " · <span style='color:#9a5b00'>" + noImg + " من غير صورة</span>" : "");
+    $("impList").innerHTML = rows.map(function (r, idx) {
+      var thumb = r.img
+        ? '<img src="' + r.img.url + '" alt="" />'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><circle cx="9" cy="9.5" r="1.6"></circle><path d="M4.5 17.5l4.6-4.3 3.1 2.9 3.2-3.4 4.1 4.3"></path></svg>';
+      return '<li style="align-items:flex-start">' +
+        '<div class="mini">' + thumb + '</div>' +
+        '<div class="it">' +
+          '<input type="text" data-n="' + idx + '" value="' + esc(r.name) + '" style="padding:9px 10px;font-size:13.5px" />' +
+          '<input type="text" inputmode="decimal" data-p="' + idx + '" value="' + (r.price > 0 ? r.price : "") + '" placeholder="السعر" style="padding:9px 10px;font-size:13.5px;margin-top:6px" />' +
+        '</div>' +
+        '<button class="danger" type="button" data-rm="' + idx + '">مسح</button>' +
+      '</li>';
+    }).join("");
+    $("impWrap").classList.remove("hidden");
+  }
+
+  $("impParse").addEventListener("click", function () {
+    var files = $("impImgs").files ? Array.prototype.slice.call($("impImgs").files) : [];
+    var csvFile = $("impCsv").files && $("impCsv").files[0];
+    if (!files.length && !csvFile) { toast("اختار صور أو لستة الأول", "err"); return; }
+    var go = function (txt) {
+      imp.rows = buildRows(txt || "", files);
+      if (!imp.rows.length) { toast("مفيش صفوف اتقرت", "err"); return; }
+      renderImp();
+      toast("جاهز للمعاينة", "ok");
+    };
+    if (csvFile) readTextFile(csvFile).then(go).catch(function () { go(""); });
+    else go("");
+  });
+
+  function readTextFile(f) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result)); };
+      r.onerror = function () { rej(new Error("مش قادر أقرا الملف")); };
+      r.readAsText(f, "utf-8");
+    });
+  }
+
+  $("impList").addEventListener("input", function (ev) {
+    var t = ev.target;
+    if (t.hasAttribute("data-n")) imp.rows[+t.getAttribute("data-n")].name = t.value;
+    if (t.hasAttribute("data-p")) imp.rows[+t.getAttribute("data-p")].price = priceOf(t.value);
+  });
+  $("impList").addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest("[data-rm]") : null;
+    if (!b) return;
+    imp.rows.splice(+b.getAttribute("data-rm"), 1);
+    renderImp();
+  });
+
+  $("impGo").addEventListener("click", function () {
+    if (imp.running) return;
+    var rows = imp.rows.filter(function (r) { return r.name && r.name.length > 1 && r.price > 0; });
+    if (!rows.length) { toast("مفيش صفوف كاملة (اسم + سعر)", "err"); return; }
+    imp.running = true;
+    $("impGo").disabled = true;
+    $("impParse").disabled = true;
+    var BATCH = 25, done = 0, pending = [];
+    var prog = function (t) { $("impProg").textContent = t; };
+
+    (function step(i) {
+      if (i >= rows.length) { finish(); return; }
+      var r = rows[i];
+      var id = "p" + Date.now().toString(36) + i.toString(36);
+      var chain = Promise.resolve("");
+      if (r.img) {
+        chain = shrink(r.img.file, 1000, "image/webp", 0.82).then(function (blob) {
+          var path = CFG.imagesDir + "/" + id + ".webp";
+          return blobToB64(blob).then(function (b) { return writeFile(path, b, "صورة: " + r.name).then(function () { return path; }); });
+        });
+      }
+      chain.then(function (imgPath) {
+        pending.push({ id: id, name: r.name, price: r.price, image: imgPath || "", createdAt: new Date().toISOString() });
+        done++;
+        prog("اترفع " + done + " من " + rows.length + "…");
+        if (pending.length >= BATCH || done === rows.length) {
+          return flush().then(function () { step(i + 1); });
+        }
+        step(i + 1);
+      }).catch(function (e) {
+        imp.running = false;
+        $("impGo").disabled = false;
+        $("impParse").disabled = false;
+        if (e && e.status === 401) { clearToken(); showSetup("التوكن بطل يشتغل. اعمله من جديد."); return; }
+        prog("وقف عند " + done + " — " + ((e && e.message) || "مشكلة"));
+        toast((e && e.message) || "حصلت مشكلة. جرب تاني.", "err");
+      });
+    })(0);
+
+    function flush() {
+      if (!pending.length) return Promise.resolve();
+      var chunk = pending.slice();
+      pending = [];
+      prog("بحفظ " + done + " منتج في الموقع…");
+      return readDoc().then(function (r2) {
+        var d = r2.doc;
+        d.products = chunk.concat(d.products || []);
+        return writeDoc(d, "استيراد " + chunk.length + " منتج").then(function () {
+          doc = d; renderList();
+        });
+      });
+    }
+    function finish() {
+      return flush().then(function () {
+        imp.running = false;
+        $("impGo").disabled = false;
+        $("impParse").disabled = false;
+        imp.rows = [];
+        $("impWrap").classList.add("hidden");
+        $("impImgs").value = ""; $("impCsv").value = "";
+        prog("");
+        toast("خلص الاستيراد: " + done + " منتج ✓", "ok");
+      });
+    }
   });
 
   /* ---------- start ---------- */
