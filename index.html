@@ -158,6 +158,15 @@
   }
   .form textarea{min-height:64px; resize:vertical}
   .form input:focus,.form textarea:focus{border-color:var(--blue); box-shadow:0 0 0 3px rgba(22,118,158,.10)}
+  .payRow{display:flex; gap:8px; margin-top:8px}
+  .payOpt{flex:1; display:flex; align-items:center; gap:8px; border:1.5px solid #d7dde7; border-radius:12px; padding:11px 10px; font-size:13px; font-weight:700; color:#334155; cursor:pointer; margin:0}
+  .payOpt input{width:16px; height:16px; accent-color:#16769e; margin:0}
+  .payOpt.sel{border-color:var(--blue); background:#f2f8fc}
+  .instaBox{margin-top:10px; background:#f7fafc; border:1px solid var(--line); border-radius:12px; padding:11px}
+  .instaHint{font-size:12px; color:var(--muted); line-height:1.8; margin:0 0 8px}
+  .instaAddr{display:flex; align-items:center; gap:8px}
+  .instaAddr code{flex:1; direction:ltr; text-align:left; background:#fff; border:1px solid var(--line); border-radius:9px; padding:10px; font-size:13px; overflow-x:auto}
+  .copyBtn{background:var(--navy); color:#fff; border:0; border-radius:9px; padding:10px 12px; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap}
   .waRow{display:flex; justify-content:center; margin-top:16px}
   .waBtn{
     width:64px; height:64px; border-radius:50%; border:0; display:flex; align-items:center; justify-content:center;
@@ -238,6 +247,18 @@
           <input id="oPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" />
           <label for="oAddr">العنوان</label>
           <textarea id="oAddr" placeholder="المدينة، الشارع، رقم العمارة، علامة مميزة"></textarea>
+          <label style="margin-top:14px">طريقة الدفع</label>
+          <div class="payRow">
+            <label class="payOpt sel" id="payCod"><input type="radio" name="pay" value="cod" checked /><span>الدفع عند الاستلام</span></label>
+            <label class="payOpt" id="payInsta"><input type="radio" name="pay" value="instapay" /><span>إنستا باي</span></label>
+          </div>
+          <div class="instaBox" id="instaBox" hidden>
+            <p class="instaHint">حوّل مبلغ الطلب على عنوان إنستا باي ده، وبعد ما تحوّل ابعت صورة التحويل على واتساب مع الطلب.</p>
+            <div class="instaAddr">
+              <code id="instaVal">—</code>
+              <button class="copyBtn" id="copyInsta" type="button">نسخ</button>
+            </div>
+          </div>
           <div class="waRow">
             <button class="waBtn" id="waBtn" type="button" disabled aria-label="ابعت الطلب على واتساب">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.97L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.8 14.03c-.24.68-1.4 1.3-1.93 1.34-.53.05-1.02.24-3.45-.72-2.93-1.16-4.75-4.2-4.9-4.4-.14-.2-1.15-1.53-1.15-2.92 0-1.39.73-2.07 1-2.35.26-.29.57-.36.76-.36.19 0 .38 0 .55.01.18.01.41-.07.64.49.24.57.81 1.98.88 2.12.07.14.12.31.02.5-.1.19-.19.31-.38.53-.19.22-.29.36-.41.58-.12.22-.26.46-.11.71.14.25.63 1.04 1.36 1.69.94.84 1.73 1.1 1.98 1.22.24.12.39.1.53-.06.14-.17.62-.72.79-.97.17-.25.34-.21.57-.12.24.09 1.5.71 1.76.84.26.12.43.19.5.29.07.11.07.63-.17 1.31z"/></svg>
@@ -398,12 +419,43 @@
     lines.push("");
     lines.push("الإجمالي: " + money(cartTotal()));
     lines.push("");
+    if (payMethod() === "instapay") {
+      lines.push("طريقة الدفع: إنستا باي");
+      lines.push("(هيبعت صورة التحويل على واتساب)");
+    } else {
+      lines.push("طريقة الدفع: الدفع عند الاستلام");
+    }
+    lines.push("");
     lines.push("الاسم: " + (document.getElementById("oName").value || "").trim());
     lines.push("الموبايل: " + (document.getElementById("oPhone").value || "").trim());
     var addr = (document.getElementById("oAddr").value || "").trim();
     if (addr) lines.push("العنوان: " + addr);
     return lines.join("\n");
   }
+
+  function payMethod() {
+    var r = document.querySelector('input[name="pay"]:checked');
+    return r ? r.value : "cod";
+  }
+  function syncPay() {
+    var isInsta = payMethod() === "instapay";
+    document.getElementById("instaBox").hidden = !isInsta;
+    document.getElementById("payCod").classList.toggle("sel", !isInsta);
+    document.getElementById("payInsta").classList.toggle("sel", isInsta);
+    var addr = String(CFG.instapay || "").trim();
+    document.getElementById("instaVal").textContent = addr || "لسه مش متظبط — كلم المحل";
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="pay"]'), function (r) {
+    r.addEventListener("change", syncPay);
+  });
+  document.getElementById("copyInsta").addEventListener("click", function () {
+    var addr = String(CFG.instapay || "").trim();
+    if (!addr) return;
+    var btn = this;
+    var done = function () { btn.textContent = "اتنسخ ✓"; setTimeout(function () { btn.textContent = "نسخ"; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(addr).then(done, done);
+    else done();
+  });
 
   function validateForm() {
     var name = (document.getElementById("oName").value || "").trim();
@@ -522,6 +574,7 @@
   moreBtn.addEventListener("click", renderMore);
 
   loadCart();
+  syncPay();
 
   fetch("products.json?t=" + Date.now(), { cache: "no-store" })
     .then(function (r) {
