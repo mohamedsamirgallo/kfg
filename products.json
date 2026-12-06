@@ -1,0 +1,30 @@
+{
+  "shop": {
+    "name": "قدري الفضالي جروب",
+    "tagline": "أدوات كهربائية وأدوات منزلية",
+    "phone": ""
+  },
+  "products": [
+    {
+      "id": "demo-1",
+      "name": "منتج تجريبي — شنيور",
+      "price": 1250,
+      "image": "",
+      "sample": true
+    },
+    {
+      "id": "demo-2",
+      "name": "منتج تجريبي — طقم مفكات",
+      "price": 180,
+      "image": "",
+      "sample": true
+    },
+    {
+      "id": "demo-3",
+      "name": "منتج تجريبي — كاتيل",
+      "price": 420,
+      "image": "",
+      "sample": true
+    }
+  ]
+}
