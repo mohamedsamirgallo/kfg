@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>قدري الفضالي جروب | أدوات كهربائية وأدوات منزلية</title>
-<meta name="description" content="قدري الفضالي جروب — أدوات كهربائية وأدوات منزلية. شوف المنتجات والأسعار واطلب على واتساب." />
+<title>قدري الفضالي جروب</title>
+<meta name="description" content="قدري الفضالي جروب — شوف المنتجات والأسعار واطلب على واتساب." />
 <meta name="theme-color" content="#15304E" />
 <link rel="icon" href="logo-mark.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,6 +115,7 @@
   footer .flogo{height:96px; width:auto; display:block; margin:0 auto 10px}
   footer strong{color:var(--navy); font-size:13.5px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  [hidden]{display:none !important}
 
   /* ---------- cart sheet ---------- */
   .backdrop{position:fixed; inset:0; background:rgba(16,24,40,.45); z-index:40}
@@ -185,7 +186,6 @@
       <img class="mark" src="logo-mark.svg" alt="KFG" width="38" height="42" />
       <div class="names">
         <span class="n1" id="shopName">قدري الفضالي جروب</span>
-        <span class="n2" id="shopTag">أدوات كهربائية وأدوات منزلية</span>
       </div>
       <button class="cartBtn" id="cartBtn" type="button" aria-label="السلة">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -223,8 +223,7 @@
 
   <footer>
     <img class="flogo" src="logo-full.svg" alt="KFG — قدري الفضالي جروب" width="86" height="98" />
-    <strong id="footName">قدري الفضالي جروب</strong><br />
-    <span id="footTag">أدوات كهربائية وأدوات منزلية</span>
+    <strong id="footName">قدري الفضالي جروب</strong>
   </footer>
 
   <div class="backdrop" id="backdrop" hidden></div>
@@ -275,7 +274,7 @@
   "use strict";
   var PAGE = 24;
   var CFG = window.SHOP_CONFIG || {};
-  var shop = { name: "قدري الفضالي جروب", tagline: "أدوات كهربائية وأدوات منزلية", phone: "" };
+  var shop = { name: "قدري الفضالي جروب", tagline: "", phone: "" };
   var products = [], current = [], shown = 0, byId = {};
   var cart = {};
 
@@ -370,7 +369,7 @@
     var empty = ids.length === 0;
     document.getElementById("cartEmpty").hidden = !empty;
     document.getElementById("cartFull").hidden = empty;
-    if (empty) { panel.hidden = false; backdrop.hidden = false; document.body.classList.add("locked"); return; }
+    if (empty) return;
 
     document.getElementById("cartList").innerHTML = ids.map(function (id) {
       var p = byId[id], qty = cart[id];
@@ -393,12 +392,12 @@
 
     document.getElementById("cartTotal").textContent = money(cartTotal());
     validateForm();
-    panel.hidden = false; backdrop.hidden = false; document.body.classList.add("locked");
   }
 
   function openCart() {
     if (!byId || !Object.keys(byId).length) { toastish("لسه المنتجات بتحمّل…"); return; }
     renderCart();
+    panel.hidden = false; backdrop.hidden = false; document.body.classList.add("locked");
   }
   function closeCart() {
     panel.hidden = true; backdrop.hidden = true; document.body.classList.remove("locked");
@@ -490,10 +489,8 @@
   /* ---------- products ---------- */
   function applyShop() {
     document.getElementById("shopName").textContent = shop.name || "قدري الفضالي جروب";
-    document.getElementById("shopTag").textContent = shop.tagline || "أدوات كهربائية وأدوات منزلية";
     document.getElementById("footName").textContent = shop.name || "قدري الفضالي جروب";
-    document.getElementById("footTag").textContent = shop.tagline || "";
-    document.title = (shop.name || "قدري الفضالي جروب") + " | " + (shop.tagline || "أدوات كهربائية وأدوات منزلية");
+    document.title = shop.name || "قدري الفضالي جروب";
   }
 
   function card(p) {
