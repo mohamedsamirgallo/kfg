@@ -3,5 +3,7 @@ window.SHOP_CONFIG = {
   repo: "kfg",
   branch: "main",
   productsPath: "products.json",
-  imagesDir: "images"
+  imagesDir: "images",
+  /* رقم واتساب المحل — بكود الدولة ومن غير + أو مسافات */
+  whatsapp: "201028782439"
 };
