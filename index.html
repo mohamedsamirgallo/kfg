@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>قدري الفضالي جروب | أدوات كهربائية وأدوات منزلية</title>
-<meta name="description" content="قدري الفضالي جروب — أدوات كهربائية وأدوات منزلية. شوف المنتجات والأسعار." />
+<meta name="description" content="قدري الفضالي جروب — أدوات كهربائية وأدوات منزلية. شوف المنتجات والأسعار واطلب على واتساب." />
 <meta name="theme-color" content="#15304E" />
 <link rel="icon" href="logo-mark.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,18 +25,30 @@
   }
   a{color:inherit;text-decoration:none}
   img{max-width:100%}
+  body.locked{overflow:hidden}
 
   header.top{
     background:#fff; position:sticky; top:0; z-index:10;
-    border-bottom:1px solid var(--line);
-    box-shadow:0 2px 14px rgba(21,48,78,.07);
+    border-bottom:1px solid var(--line); box-shadow:0 2px 14px rgba(21,48,78,.07);
   }
   header.top::before{content:""; display:block; height:3px; background:linear-gradient(90deg,var(--navy),var(--blue2))}
   .bar{display:flex; align-items:center; gap:11px; padding:11px 14px 9px}
   .mark{width:auto; height:42px; display:block; flex:0 0 auto}
-  .names{display:flex; flex-direction:column; min-width:0}
+  .names{display:flex; flex-direction:column; min-width:0; flex:1}
   .n1{font-size:15.5px; font-weight:900; color:var(--navy); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .n2{font-size:11.5px; color:var(--muted); margin-top:2px}
+
+  .cartBtn{
+    position:relative; flex:0 0 auto; background:#eef2f7; border:0; border-radius:12px;
+    width:44px; height:44px; display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .cartBtn svg{width:22px; height:22px; stroke:var(--navy)}
+  .badge{
+    position:absolute; top:-4px; inset-inline-start:-4px; min-width:20px; height:20px; padding:0 5px;
+    background:var(--blue); color:#fff; border-radius:999px; font-size:11px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; border:2px solid #fff;
+  }
+  .badge[hidden]{display:none}
 
   .searchwrap{padding:0 14px 11px}
   .search{position:relative}
@@ -72,11 +84,12 @@
   .name{margin:0; font-size:13.5px; font-weight:700; line-height:1.45; min-height:2.9em}
   .row{margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:8px}
   .price{font-weight:900; font-size:15px; color:var(--navy)}
-  .wa{
-    background:var(--wa); color:#fff; font-size:11.5px; font-weight:700;
-    padding:7px 11px; border-radius:10px; white-space:nowrap;
+  .add{
+    background:var(--navy); color:#fff; border:0; font-family:inherit; cursor:pointer;
+    font-size:11.5px; font-weight:700; padding:7px 11px; border-radius:10px; white-space:nowrap;
   }
-  .wa:active{transform:scale(.97)}
+  .add:active{transform:scale(.97)}
+  .add.in{background:#e8eef5; color:var(--navy)}
 
   .state{padding:44px 16px; text-align:center; color:var(--muted); font-size:14px; line-height:1.9}
   .state.err{color:#b42318}
@@ -101,8 +114,57 @@
   }
   footer .flogo{height:96px; width:auto; display:block; margin:0 auto 10px}
   footer strong{color:var(--navy); font-size:13.5px}
-  .foot-wa{display:inline-block; margin-top:8px; color:var(--wa); font-weight:700}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* ---------- cart sheet ---------- */
+  .backdrop{position:fixed; inset:0; background:rgba(16,24,40,.45); z-index:40}
+  .sheet{
+    position:fixed; inset-inline:0; bottom:0; z-index:50; background:var(--bg);
+    max-height:92vh; border-radius:20px 20px 0 0; display:flex; flex-direction:column;
+    box-shadow:0 -8px 30px rgba(16,24,40,.25);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .sheetHead{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px 10px; border-bottom:1px solid var(--line); background:#fff;
+    border-radius:20px 20px 0 0;
+  }
+  .sheetHead h2{margin:0; font-size:16px; font-weight:900; color:var(--navy)}
+  .closeX{background:#eef2f7; border:0; width:36px; height:36px; border-radius:11px; font-size:20px; line-height:1; color:var(--navy); cursor:pointer}
+  .sheetBody{overflow-y:auto; padding:12px 14px 20px}
+
+  ul.citems{list-style:none; margin:0; padding:0}
+  ul.citems li{display:flex; gap:10px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:14px; padding:9px; margin-bottom:9px}
+  .cthumb{width:56px; height:56px; flex:0 0 auto; border-radius:11px; background:#eef1f6; overflow:hidden; display:flex; align-items:center; justify-content:center}
+  .cthumb img{width:100%; height:100%; object-fit:cover}
+  .cthumb svg{width:26px;height:26px;opacity:.35}
+  .cinfo{flex:1; min-width:0}
+  .cinfo .cn{font-size:13px; font-weight:700; line-height:1.4}
+  .cinfo .cp{font-size:12px; color:var(--muted); margin-top:2px}
+  .qty{display:flex; align-items:center; gap:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#f7f9fc}
+  .qty button{width:30px; height:30px; border:0; background:transparent; font-size:17px; font-weight:800; color:var(--navy); cursor:pointer; line-height:1}
+  .qty span{min-width:24px; text-align:center; font-size:13px; font-weight:800}
+  .rm{background:transparent; border:0; color:#b42318; font-size:11.5px; font-weight:700; cursor:pointer; padding:4px}
+
+  .totals{display:flex; align-items:center; justify-content:space-between; padding:12px 4px 6px; font-size:14px}
+  .totals b{font-size:18px; color:var(--navy)}
+
+  .form{margin-top:10px; background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px 13px 14px}
+  .form h3{margin:0 0 4px; font-size:14px; font-weight:900; color:var(--navy)}
+  .form label{display:block; font-size:12.5px; font-weight:700; color:#334155; margin:11px 0 5px}
+  .form input,.form textarea{
+    width:100%; padding:12px 12px; border:1.5px solid #d7dde7; border-radius:12px;
+    font-family:inherit; font-size:15px; background:#fff; color:var(--ink); outline:none;
+  }
+  .form textarea{min-height:64px; resize:vertical}
+  .form input:focus,.form textarea:focus{border-color:var(--blue); box-shadow:0 0 0 3px rgba(22,118,158,.10)}
+  .waBtn{
+    width:100%; margin-top:14px; background:var(--wa); color:#fff; border:0; border-radius:14px;
+    padding:15px; font-family:inherit; font-size:15.5px; font-weight:900; cursor:pointer;
+  }
+  .waBtn[disabled]{background:#c9d2dc; color:#6b7686}
+  .waNote{font-size:12px; color:var(--muted); text-align:center; margin:9px 0 0; line-height:1.7}
+  .emptyCart{padding:30px 16px; text-align:center; color:var(--muted); font-size:14px; line-height:1.9}
 </style>
 </head>
 <body>
@@ -113,6 +175,13 @@
         <span class="n1" id="shopName">قدري الفضالي جروب</span>
         <span class="n2" id="shopTag">أدوات كهربائية وأدوات منزلية</span>
       </div>
+      <button class="cartBtn" id="cartBtn" type="button" aria-label="السلة">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="20" r="1.4"></circle><circle cx="18" cy="20" r="1.4"></circle>
+          <path d="M2 3h2.5l2.6 11.2a2 2 0 0 0 2 1.6h8.1a2 2 0 0 0 2-1.6L21 7H6"></path>
+        </svg>
+        <span class="badge" id="cartBadge" hidden>0</span>
+      </button>
     </div>
     <div class="searchwrap">
       <div class="search">
@@ -144,18 +213,45 @@
     <img class="flogo" src="logo-full.svg" alt="KFG — قدري الفضالي جروب" width="86" height="98" />
     <strong id="footName">قدري الفضالي جروب</strong><br />
     <span id="footTag">أدوات كهربائية وأدوات منزلية</span>
-    <div id="footWaWrap" hidden>
-      <a class="foot-wa" id="footWa" href="#">اطلب على واتساب</a>
-    </div>
   </footer>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+  <section class="sheet" id="cartPanel" hidden aria-label="السلة">
+    <div class="sheetHead">
+      <h2>السلة</h2>
+      <button class="closeX" id="closeCart" type="button" aria-label="إغلاق">×</button>
+    </div>
+    <div class="sheetBody">
+      <div id="cartEmpty" class="emptyCart">السلة فاضية.<br />ضيف منتجات الأول.</div>
+      <div id="cartFull" hidden>
+        <ul class="citems" id="cartList"></ul>
+        <div class="totals"><span>الإجمالي</span><b id="cartTotal">0 ج.م</b></div>
+
+        <div class="form">
+          <h3>بيانات الطلب</h3>
+          <label for="oName">الاسم</label>
+          <input id="oName" type="text" autocomplete="name" placeholder="اسمك" />
+          <label for="oPhone">رقم الموبايل</label>
+          <input id="oPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" />
+          <label for="oAddr">العنوان</label>
+          <textarea id="oAddr" placeholder="المدينة، الشارع، رقم العمارة، علامة مميزة"></textarea>
+          <button class="waBtn" id="waBtn" type="button" disabled>ابعت الطلب على واتساب</button>
+          <p class="waNote" id="waNote">اكتب الاسم ورقم الموبايل الأول.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
 <script src="config.js"></script>
 <script>
 (function () {
   "use strict";
   var PAGE = 24;
+  var CFG = window.SHOP_CONFIG || {};
   var shop = { name: "قدري الفضالي جروب", tagline: "أدوات كهربائية وأدوات منزلية", phone: "" };
-  var products = [], current = [], shown = 0;
+  var products = [], current = [], shown = 0, byId = {};
+  var cart = {};
+
   var grid = document.getElementById("grid");
   var stateEl = document.getElementById("state");
   var q = document.getElementById("q");
@@ -164,12 +260,18 @@
   var moreWrap = document.getElementById("morewrap");
   var moreBtn = document.getElementById("moreBtn");
   var moreSub = document.getElementById("moreSub");
+  var badge = document.getElementById("cartBadge");
+  var panel = document.getElementById("cartPanel");
+  var backdrop = document.getElementById("backdrop");
 
   var PLACEHOLDER =
     '<svg class="ph" viewBox="0 0 24 24" fill="none" stroke="#15304e" stroke-width="1.4" aria-hidden="true">' +
     '<rect x="3" y="4" width="18" height="16" rx="2.5"></rect>' +
     '<circle cx="9" cy="9.5" r="1.6"></circle>' +
     '<path d="M4.5 17.5l4.6-4.3 3.1 2.9 3.2-3.4 4.1 4.3"></path></svg>';
+  var SMALLPH =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#15304e" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect>' +
+    '<circle cx="9" cy="9.5" r="1.6"></circle><path d="M4.5 17.5l4.6-4.3 3.1 2.9 3.2-3.4 4.1 4.3"></path></svg>';
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -185,31 +287,167 @@
   }
   function money(v) {
     var n = Number(v);
-    if (!isFinite(n) || n <= 0) return "";
+    if (!isFinite(n)) return "0 ج.م";
     return n.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م";
   }
-  function waHref(text) {
-    var num = String(shop.phone || "").replace(/[^\d]/g, "");
-    if (!num) return "";
-    return "https://wa.me/" + num + "?text=" + encodeURIComponent(text);
+  function waNumber() {
+    var n = String(shop.phone || CFG.whatsapp || "").replace(/[^\d]/g, "");
+    return n;
   }
 
+  /* ---------- cart ---------- */
+  function loadCart() {
+    try { cart = JSON.parse(localStorage.getItem("kfg_cart") || "{}") || {}; } catch (e) { cart = {}; }
+  }
+  function saveCart() {
+    try { localStorage.setItem("kfg_cart", JSON.stringify(cart)); } catch (e) {}
+  }
+  function cartCount() {
+    var n = 0;
+    for (var k in cart) if (cart[k] > 0) n += cart[k];
+    return n;
+  }
+  function cartTotal() {
+    var t = 0;
+    for (var k in cart) if (byId[k] && cart[k] > 0) t += Number(byId[k].price) * cart[k];
+    return t;
+  }
+  function syncBadge() {
+    var n = cartCount();
+    badge.textContent = n;
+    badge.hidden = n === 0;
+    var btns = grid.querySelectorAll("[data-add]");
+    for (var i = 0; i < btns.length; i++) {
+      var id = btns[i].getAttribute("data-add");
+      if (cart[id] > 0) { btns[i].textContent = "في السلة " + cart[id]; btns[i].classList.add("in"); }
+      else { btns[i].textContent = "أضف للسلة"; btns[i].classList.remove("in"); }
+    }
+  }
+  function addToCart(id) {
+    if (!byId[id]) return;
+    cart[id] = (cart[id] || 0) + 1;
+    saveCart();
+    syncBadge();
+    if (!panel.hidden) renderCart();
+  }
+  function setQty(id, delta) {
+    cart[id] = (cart[id] || 0) + delta;
+    if (cart[id] <= 0) delete cart[id];
+    saveCart();
+    syncBadge();
+    renderCart();
+  }
+
+  function renderCart() {
+    var ids = Object.keys(cart).filter(function (k) { return cart[k] > 0 && byId[k]; });
+    var empty = ids.length === 0;
+    document.getElementById("cartEmpty").hidden = !empty;
+    document.getElementById("cartFull").hidden = empty;
+    if (empty) { panel.hidden = false; backdrop.hidden = false; document.body.classList.add("locked"); return; }
+
+    document.getElementById("cartList").innerHTML = ids.map(function (id) {
+      var p = byId[id], qty = cart[id];
+      var thumb = p.image
+        ? '<img src="' + esc(p.image) + '" alt="" loading="lazy" />'
+        : SMALLPH;
+      return '<li>' +
+        '<div class="cthumb">' + thumb + '</div>' +
+        '<div class="cinfo">' +
+          '<div class="cn">' + esc(p.name) + '</div>' +
+          '<div class="cp">' + esc(money(p.price)) + ' × ' + qty + ' = ' + esc(money(Number(p.price) * qty)) + '</div>' +
+        '</div>' +
+        '<div class="qty">' +
+          '<button type="button" data-dec="' + esc(id) + '" aria-label="أقل">−</button>' +
+          '<span>' + qty + '</span>' +
+          '<button type="button" data-inc="' + esc(id) + '" aria-label="أكتر">+</button>' +
+        '</div>' +
+      '</li>';
+    }).join("");
+
+    document.getElementById("cartTotal").textContent = money(cartTotal());
+    validateForm();
+    panel.hidden = false; backdrop.hidden = false; document.body.classList.add("locked");
+  }
+
+  function openCart() {
+    if (!byId || !Object.keys(byId).length) { toastish("لسه المنتجات بتحمّل…"); return; }
+    renderCart();
+  }
+  function closeCart() {
+    panel.hidden = true; backdrop.hidden = true; document.body.classList.remove("locked");
+  }
+  function toastish(msg) {
+    var el = document.getElementById("waNote");
+    el.textContent = msg;
+  }
+
+  /* ---------- checkout ---------- */
+  function orderText() {
+    var ids = Object.keys(cart).filter(function (k) { return cart[k] > 0 && byId[k]; });
+    var lines = ["طلب جديد من موقع " + (shop.name || "قدري الفضالي جروب"), ""];
+    ids.forEach(function (id, i) {
+      var p = byId[id], qty = cart[id], line = Number(p.price) * qty;
+      lines.push((i + 1) + ") " + p.name);
+      lines.push("   الكمية: " + qty + " × " + money(p.price) + " = " + money(line));
+    });
+    lines.push("");
+    lines.push("الإجمالي: " + money(cartTotal()));
+    lines.push("");
+    lines.push("الاسم: " + (document.getElementById("oName").value || "").trim());
+    lines.push("الموبايل: " + (document.getElementById("oPhone").value || "").trim());
+    var addr = (document.getElementById("oAddr").value || "").trim();
+    if (addr) lines.push("العنوان: " + addr);
+    return lines.join("\n");
+  }
+
+  function validateForm() {
+    var name = (document.getElementById("oName").value || "").trim();
+    var phone = (document.getElementById("oPhone").value || "").replace(/[^\d]/g, "");
+    var btn = document.getElementById("waBtn");
+    var note = document.getElementById("waNote");
+    var ok = name.length >= 2 && phone.length >= 10;
+    btn.disabled = !ok || cartCount() === 0;
+    if (cartCount() === 0) note.textContent = "السلة فاضية.";
+    else if (name.length < 2 && phone.length < 10) note.textContent = "اكتب الاسم ورقم الموبايل الأول.";
+    else if (name.length < 2) note.textContent = "اكتب الاسم الأول.";
+    else if (phone.length < 10) note.textContent = "رقم الموبايل ناقص.";
+    else note.textContent = "هيفتح واتساب والطلب مكتوب جاهز — ابعت الرسالة من هناك.";
+  }
+
+  document.getElementById("oName").addEventListener("input", validateForm);
+  document.getElementById("oPhone").addEventListener("input", validateForm);
+  document.getElementById("oAddr").addEventListener("input", validateForm);
+
+  document.getElementById("waBtn").addEventListener("click", function () {
+    var num = waNumber();
+    if (!num) { toastish("رقم واتساب المحل مش متظبط."); return; }
+    var url = "https://wa.me/" + num + "?text=" + encodeURIComponent(orderText());
+    window.open(url, "_blank");
+  });
+
+  document.getElementById("cartBtn").addEventListener("click", openCart);
+  document.getElementById("closeCart").addEventListener("click", closeCart);
+  backdrop.addEventListener("click", closeCart);
+  document.getElementById("cartList").addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (t.hasAttribute("data-inc")) setQty(t.getAttribute("data-inc"), 1);
+    if (t.hasAttribute("data-dec")) setQty(t.getAttribute("data-dec"), -1);
+  });
+
+  /* ---------- products ---------- */
   function applyShop() {
     document.getElementById("shopName").textContent = shop.name || "قدري الفضالي جروب";
     document.getElementById("shopTag").textContent = shop.tagline || "أدوات كهربائية وأدوات منزلية";
     document.getElementById("footName").textContent = shop.name || "قدري الفضالي جروب";
     document.getElementById("footTag").textContent = shop.tagline || "";
     document.title = (shop.name || "قدري الفضالي جروب") + " | " + (shop.tagline || "أدوات كهربائية وأدوات منزلية");
-    var link = waHref("السلام عليكم، عايز أستفسر عن منتج من " + (shop.name || "قدري الفضالي جروب"));
-    if (link) { document.getElementById("footWa").href = link; document.getElementById("footWaWrap").hidden = false; }
-    else { document.getElementById("footWaWrap").hidden = true; }
   }
 
   function card(p) {
     var img = p.image
       ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" data-ph="1" />'
       : PLACEHOLDER;
-    var wa = waHref("السلام عليكم، عايز أطلب: " + p.name + " — " + (shop.name || "قدري الفضالي جروب"));
+    var qty = cart[p.id] || 0;
     return (
       '<article class="card">' +
         '<div class="thumb">' + img + (p.sample ? '<span class="chip">نموذج</span>' : "") + "</div>" +
@@ -217,7 +455,8 @@
           '<h3 class="name">' + esc(p.name) + "</h3>" +
           '<div class="row">' +
             '<span class="price">' + esc(money(p.price)) + "</span>" +
-            (wa ? '<a class="wa" href="' + esc(wa) + '" target="_blank" rel="noopener">اطلب</a>' : "") +
+            '<button class="add' + (qty > 0 ? " in" : "") + '" type="button" data-add="' + esc(p.id) + '">' +
+              (qty > 0 ? "في السلة " + qty : "أضف للسلة") + "</button>" +
           "</div>" +
         "</div>" +
       "</article>"
@@ -272,8 +511,16 @@
     renderMore();
   }
 
+  grid.addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest("[data-add]") : null;
+    if (!b) return;
+    addToCart(b.getAttribute("data-add"));
+  });
+
   q.addEventListener("input", applyFilter);
   moreBtn.addEventListener("click", renderMore);
+
+  loadCart();
 
   fetch("products.json?t=" + Date.now(), { cache: "no-store" })
     .then(function (r) {
@@ -287,8 +534,11 @@
         shop.phone = data.shop.phone || "";
       }
       products = data && Array.isArray(data.products) ? data.products : [];
+      byId = {};
+      products.forEach(function (p) { byId[p.id] = p; });
       applyShop();
       applyFilter();
+      syncBadge();
     })
     .catch(function () {
       stateEl.hidden = false;
