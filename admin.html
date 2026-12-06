@@ -244,7 +244,7 @@
   var lockEl = $("lock"), setupEl = $("setup"), appEl = $("app"), toastEl = $("toast");
   var nameEl = $("pName"), priceEl = $("pPrice"), fileEl = $("pFile"), pickEl = $("pick");
   var listEl = $("list"), listCountEl = $("listCount"), listNoteEl = $("listNote");
-  var doc = { shop: { name: "قدري الفضالي جروب", tagline: "أدوات كهربائية وأدوات منزلية", phone: "" }, products: [] };
+  var doc = { shop: { name: "قدري الفضالي جروب", tagline: "", phone: "" }, products: [] };
   var busy = false, wrongTries = 0;
 
   if (CFG.repo) { $("repoNameStep").textContent = CFG.repo; }
@@ -707,7 +707,6 @@
       d.shop = d.shop || {};
       d.shop.name = nm || "قدري الفضالي جروب";
       d.shop.phone = ph;
-      if (!d.shop.tagline) d.shop.tagline = "أدوات كهربائية وأدوات منزلية";
       return writeDoc(d, "بيانات المحل").then(function () { doc = d; });
     }).then(function () {
       fillShop();
