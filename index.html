@@ -71,10 +71,10 @@
     display:flex; flex-direction:column;
   }
   .thumb{
-    position:relative; aspect-ratio:1/1; background:#eef1f6;
-    display:flex; align-items:center; justify-content:center; overflow:hidden;
+    position:relative; aspect-ratio:4/5; background:#fff;
+    display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer;
   }
-  .thumb img{width:100%; height:100%; object-fit:cover; display:block}
+  .thumb img{width:100%; height:100%; object-fit:contain; padding:6px; display:block}
   .thumb .ph{width:52%; height:52%; opacity:.3}
   .chip{
     position:absolute; top:7px; inset-inline-end:7px; background:rgba(21,48,78,.82); color:#fff;
@@ -116,6 +116,33 @@
   footer strong{color:var(--navy); font-size:13.5px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   [hidden]{display:none !important}
+
+  /* ---------- product lightbox ---------- */
+  .lightbox{
+    position:fixed; inset:0; z-index:60; background:rgba(11,19,31,.94);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:16px 14px calc(18px + env(safe-area-inset-bottom)); gap:14px;
+  }
+  .lightbox .lbX{
+    position:absolute; top:10px; inset-inline-end:12px; width:42px; height:42px; border:0;
+    border-radius:50%; background:rgba(255,255,255,.16); color:#fff; font-size:24px; line-height:1;
+    font-family:inherit; cursor:pointer;
+  }
+  .lightbox .lbImgWrap{
+    flex:1; min-height:0; width:100%; display:flex; align-items:center; justify-content:center;
+  }
+  .lightbox img{
+    max-width:100%; max-height:100%; object-fit:contain; background:#fff;
+    border-radius:14px; padding:6px; touch-action:pinch-zoom;
+  }
+  .lbInfo{width:100%; max-width:520px; color:#fff; text-align:center; flex:0 0 auto}
+  .lbInfo h3{margin:0 0 6px; font-size:16px; font-weight:800; line-height:1.5}
+  .lbPrice{font-size:20px; font-weight:900; color:#8fd0ff; margin-bottom:11px}
+  .lbAdd{
+    width:100%; padding:14px; border-radius:13px; border:0; background:#fff; color:#15304e;
+    font-family:inherit; font-weight:900; font-size:15px; cursor:pointer;
+  }
+  .lbAdd.in{background:#d7f7e6; color:#0f6b3b}
 
   /* ---------- cart sheet ---------- */
   .backdrop{position:fixed; inset:0; background:rgba(16,24,40,.45); z-index:40}
@@ -225,6 +252,16 @@
     <img class="flogo" src="logo-full.svg" alt="KFG — قدري الفضالي جروب" width="86" height="98" />
     <strong id="footName">قدري الفضالي جروب</strong>
   </footer>
+
+  <div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="صورة المنتج">
+    <button class="lbX" id="lbClose" type="button" aria-label="إغلاق">×</button>
+    <div class="lbImgWrap"><img id="lbImg" alt="" /></div>
+    <div class="lbInfo">
+      <h3 id="lbName"></h3>
+      <div class="lbPrice" id="lbPrice"></div>
+      <button class="lbAdd" id="lbAdd" type="button">أضف للسلة</button>
+    </div>
+  </div>
 
   <div class="backdrop" id="backdrop" hidden></div>
   <section class="sheet" id="cartPanel" hidden aria-label="السلة">
@@ -355,6 +392,7 @@
     saveCart();
     syncBadge();
     if (!panel.hidden) renderCart();
+    if (lbCur) syncLb();
   }
   function setQty(id, delta) {
     cart[id] = (cart[id] || 0) + delta;
@@ -402,6 +440,38 @@
   function closeCart() {
     panel.hidden = true; backdrop.hidden = true; document.body.classList.remove("locked");
   }
+  /* ---------- product lightbox ---------- */
+  var lb = document.getElementById("lightbox");
+  var lbImg = document.getElementById("lbImg");
+  var lbName = document.getElementById("lbName");
+  var lbPrice = document.getElementById("lbPrice");
+  var lbAdd = document.getElementById("lbAdd");
+  var lbCur = null;
+
+  function syncLb() {
+    if (!lbCur) return;
+    var q = cart[lbCur] || 0;
+    lbAdd.textContent = q > 0 ? "في السلة " + q + " — أضف كمان" : "أضف للسلة";
+    lbAdd.className = "lbAdd" + (q > 0 ? " in" : "");
+  }
+  function openProduct(id) {
+    var p = byId[id];
+    if (!p) return;
+    lbCur = id;
+    if (p.image) { lbImg.src = p.image; lbImg.alt = p.name; lbImg.hidden = false; }
+    else { lbImg.removeAttribute("src"); lbImg.hidden = true; }
+    lbName.textContent = p.name;
+    lbPrice.textContent = money(p.price);
+    syncLb();
+    lb.hidden = false;
+    document.body.classList.add("locked");
+  }
+  function closeProduct() {
+    lb.hidden = true;
+    lbCur = null;
+    if (panel.hidden) document.body.classList.remove("locked");
+  }
+
   function toastish(msg) {
     if (window.console) console.log(msg);
   }
@@ -477,6 +547,19 @@
     window.open(url, "_blank");
   });
 
+  document.getElementById("lbClose").addEventListener("click", closeProduct);
+  lb.addEventListener("click", function (ev) {
+    if (ev.target === lb || ev.target.classList.contains("lbImgWrap")) closeProduct();
+  });
+  lbAdd.addEventListener("click", function () {
+    if (!lbCur) return;
+    addToCart(lbCur);
+    syncLb();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && !lb.hidden) closeProduct();
+  });
+
   document.getElementById("cartBtn").addEventListener("click", openCart);
   document.getElementById("closeCart").addEventListener("click", closeCart);
   backdrop.addEventListener("click", closeCart);
@@ -499,7 +582,7 @@
       : PLACEHOLDER;
     var qty = cart[p.id] || 0;
     return (
-      '<article class="card">' +
+      '<article class="card" data-id="' + esc(p.id) + '">' +
         '<div class="thumb">' + img + (p.sample ? '<span class="chip">نموذج</span>' : "") + "</div>" +
         '<div class="body">' +
           '<h3 class="name">' + esc(p.name) + "</h3>" +
@@ -563,8 +646,9 @@
 
   grid.addEventListener("click", function (ev) {
     var b = ev.target.closest ? ev.target.closest("[data-add]") : null;
-    if (!b) return;
-    addToCart(b.getAttribute("data-add"));
+    if (b) { addToCart(b.getAttribute("data-add")); return; }
+    var art = ev.target.closest ? ev.target.closest(".card") : null;
+    if (art && art.getAttribute("data-id")) openProduct(art.getAttribute("data-id"));
   });
 
   q.addEventListener("input", applyFilter);
