@@ -496,7 +496,7 @@
     }
     lines.push("");
     lines.push("الاسم: " + (document.getElementById("oName").value || "").trim());
-    lines.push("الموبايل: " + (document.getElementById("oPhone").value || "").trim());
+    lines.push("الموبايل: " + phoneNorm(document.getElementById("oPhone").value));
     var addr = (document.getElementById("oAddr").value || "").trim();
     if (addr) lines.push("العنوان: " + addr);
     return lines.join("\n");
@@ -526,18 +526,50 @@
     else done();
   });
 
+  /* أرقام عربية (٠-٩) وفارسية (۰-۹) بتتحول لأرقام إنجليزي، وأي حاجة غير الأرقام بتتشال */
+  function digits(v) {
+    return String(v == null ? "" : v)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .replace(/[^\d]/g, "");
+  }
+  function phoneNorm(v) {
+    var d = digits(v);
+    if (d.indexOf("0020") === 0) d = d.slice(4);
+    else if (d.indexOf("20") === 0 && d.length === 12) d = d.slice(2);
+    if (d.length === 10 && d.charAt(0) === "1") d = "0" + d;
+    return d;
+  }
+  function phoneOk(v) {
+    return /^0\d{9,10}$/.test(phoneNorm(v));
+  }
   function validateForm() {
     var name = (document.getElementById("oName").value || "").trim();
-    var phone = (document.getElementById("oPhone").value || "").replace(/[^\d]/g, "");
+    var phoneEl = document.getElementById("oPhone");
+    var phone = phoneNorm(phoneEl.value);
     var addr = (document.getElementById("oAddr").value || "").trim();
     var btn = document.getElementById("waBtn");
-    var ok = name.length >= 2 && phone.length >= 10 && addr.length >= 5 && cartCount() > 0;
+    var ok = name.length >= 2 && phoneOk(phone) && addr.length >= 5 && cartCount() > 0;
     btn.disabled = !ok;
     if (ok) btn.classList.add("on"); else btn.classList.remove("on");
   }
+  /* الأرقام اللي بتتكتب بالعربي بتتحول لإنجليزي في الخانة نفسها */
+  function normalizePhoneField() {
+    var el = document.getElementById("oPhone");
+    var fixed = digits(el.value);
+    if (fixed !== el.value) {
+      var pos = el.selectionStart;
+      el.value = fixed;
+      try { el.setSelectionRange(pos, pos); } catch (e) {}
+    }
+  }
 
   document.getElementById("oName").addEventListener("input", validateForm);
-  document.getElementById("oPhone").addEventListener("input", validateForm);
+  document.getElementById("oPhone").addEventListener("input", function () {
+    normalizePhoneField();
+    validateForm();
+  });
+  document.getElementById("oPhone").addEventListener("change", validateForm);
   document.getElementById("oAddr").addEventListener("input", validateForm);
 
   document.getElementById("waBtn").addEventListener("click", function () {
