@@ -5,5 +5,7 @@ window.SHOP_CONFIG = {
   productsPath: "products.json",
   imagesDir: "images",
   /* رقم واتساب المحل — بكود الدولة ومن غير + أو مسافات */
-  whatsapp: "201028782439"
+  whatsapp: "201017953992",
+  /* عنوان إنستا باي اللي العملاء يحولوا عليه — مثال: kfg@instapay */
+  instapay: ""
 };
